@@ -18,7 +18,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./widget/*": "./dist/widget/*"
+    "./widget/*": "./dist/widget/*",
+    "./browser": {
+      "types": "./dist/widget.d.ts",
+      "import": "./dist/widget.js"
+    }
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -48,5 +52,6 @@
     "jsdom": "^31.3.0",
     "nock": "^15.0.7",
     "typescript": "^7.1.2"
-  }
+  },
+  "types": "./dist/index.d.ts"
 }
