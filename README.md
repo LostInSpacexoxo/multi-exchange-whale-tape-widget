@@ -18,7 +18,7 @@ Start the local server. This example allows a page served from exactly `http://l
 npx multi-exchange-whale-tape-widget serve --port 8787 --symbol BTC/USDT --min-usd 10000 --allow-origin http://localhost:3000
 ```
 
-Place the script in the page body where you want the tape. It loads its stylesheet from the same server. Omit `data-exchanges` to include all ten venues. Set `data-fixture="true"` for simulated prints.
+Place the script in the page body where you want the tape. The standalone script includes its styles and can fall back to the server’s stylesheet. Omit `data-exchanges` to include all ten venues. Set `data-fixture="true"` for simulated prints.
 
 ```html
 <script src="http://127.0.0.1:8787/widget.js"

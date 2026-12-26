@@ -70,6 +70,7 @@ test("loopback preview, exact CORS, public routes only, and clean shutdown", asy
 });
 test("actual bundle auto mounts, filters, handles network loss and renders untrusted values as text", async () => {
   const bundle = readFileSync("dist/widget/widget.js", "utf8");
+  assert.match(bundle, /:host/);
   assert.doesNotMatch(bundle, /innerHTML|apiSecret|apiKey|privateKey|submitOrder|execute-order/i);
   const dom = new JSDOM(
     `<body><script src="http://localhost:8787/widget.js" data-symbol="BTC/USDT" data-min-usd="25000" data-fixture="true"></script></body>`,

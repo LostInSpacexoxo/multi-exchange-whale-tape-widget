@@ -129,6 +129,8 @@ function render(data: Snapshot) {
   return [panel, flow];
 }
 
+// Only the classic standalone bundle embeds the stylesheet.
+declare const __WHALE_CSS__: string;
 const mounted = new WeakMap<HTMLElement, () => void>();
 export interface WidgetOptions extends Options {
   origin?: string;
@@ -209,7 +211,16 @@ export function mountWhaleTapeWidget(el: HTMLElement, options: WidgetOptions = {
   const main = node("main"),
     note = node("footer");
   app.append(top, controls, main, note);
-  root.replaceChildren(css, app);
+  if (
+    typeof __WHALE_CSS__ === "string" &&
+    typeof CSSStyleSheet.prototype.replaceSync === "function" &&
+    "adoptedStyleSheets" in root
+  ) {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(__WHALE_CSS__);
+    root.adoptedStyleSheets = [sheet];
+    root.replaceChildren(app);
+  } else root.replaceChildren(css, app);
   let timer: number | undefined,
     request: AbortController | undefined,
     dead = false;
@@ -223,6 +234,7 @@ export function mountWhaleTapeWidget(el: HTMLElement, options: WidgetOptions = {
     summary.textContent = `Venues · ${exchanges.length}`;
     if (dead || !minimum.checkValidity()) return;
     const query = { symbol: symbol.value, minUsd: minimum.valueAsNumber, exchanges };
+    let panels: HTMLElement[];
     let fallback = false,
       data: Snapshot;
     try {
@@ -245,17 +257,19 @@ export function mountWhaleTapeWidget(el: HTMLElement, options: WidgetOptions = {
         data = await res.json();
         if (data.errors.length === exchanges.length) throw Error();
       }
+      panels = render(data);
     } catch {
       if (current.signal.aborted) return;
       fallback = true;
       data = fixtureSnapshot(query);
+      panels = render(data);
     }
     if (current.signal.aborted || dead) return;
     status.className = data.fixture ? "status demo" : "status";
     status.textContent = data.fixture ? (fallback ? "Offline · fixture" : "Fixture") : "Live · 5s";
     const scroll = main.querySelector(".scroll")?.scrollTop ?? 0;
     const venuesScroll = main.querySelector(".breakdown")?.scrollTop ?? 0;
-    main.replaceChildren(...render(data));
+    main.replaceChildren(...panels);
     main.querySelector(".scroll")?.scrollTo?.(0, scroll);
     main.querySelector(".breakdown")?.scrollTo?.(0, venuesScroll);
     note.textContent = `${data.fixture ? "Simulated trades. " : data.errors.length ? `Unavailable: ${data.errors.join(", ")}. ` : ""}Recent prints · USD equivalents · Coinbase & Kraken USD spot · Hyperliquid perpetual${data.prints.length > 200 ? " · Showing newest 200" : ""}`;
@@ -275,6 +289,7 @@ export function mountWhaleTapeWidget(el: HTMLElement, options: WidgetOptions = {
     request?.abort();
     window.clearTimeout(timer);
     root.replaceChildren();
+    if ("adoptedStyleSheets" in root) root.adoptedStyleSheets = [];
   }
   mounted.set(el, destroy);
   return { destroy };
