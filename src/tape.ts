@@ -33,8 +33,8 @@ export async function snapshot(
 }
 function cell(value: string | number) {
   const raw = String(value);
-  const safe = typeof value === "string" && /^(?:[\t\r\n]|\s*[=+@-])/.test(raw) ? "'" + raw : raw;
-  return /[",\r\n]/.test(safe) ? '"' + safe.replaceAll('"', '""') + '"' : safe;
+  const safe = typeof value === "string" && /^(?:[\t\r\n]|\s*[=+@-])/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 export function toCSV(rows: Print[]) {
   const fields = ["venue", "time", "side", "price", "size", "usd", "tier"] as const;

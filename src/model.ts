@@ -49,7 +49,7 @@ export function settings(options: Options = {}) {
 export function market(symbol: string, venue: Venue) {
   const base = symbol.split("/")[0] as string;
   if (venue === "hyperliquid") return base;
-  if (venue === "coinbase" || venue === "kraken") return base + "-USD";
+  if (venue === "coinbase" || venue === "kraken") return `${base}-USD`;
   return symbol
     .replace("/", venue === "gateio" ? "_" : venue === "okx" || venue === "kucoin" ? "-" : "")
     .toUpperCase();
