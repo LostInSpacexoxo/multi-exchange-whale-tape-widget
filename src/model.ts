@@ -126,8 +126,8 @@ export function fixtureSnapshot(options: Options = {}) {
       return {
         time: Date.UTC(2026, 0, 1, 14, 32, 58) - i * 1350,
         price,
-        size: Number(((12500 + ((i * 37131) % (i % 6 === 0 ? 350000 : 98000))) / price).toFixed(6)),
-        side: i % 5 < 3 ? "buy" : "sell",
+        size: Number(((12500 + ((i * 37131) % (i % 7 === 0 ? 350000 : 98000))) / price).toFixed(6)),
+        side: (i + 2 * j) % 5 < 3 ? "buy" : "sell",
       };
     });
   }
