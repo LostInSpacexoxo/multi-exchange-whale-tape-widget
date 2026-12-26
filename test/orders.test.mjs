@@ -187,3 +187,20 @@ test("owned-only cancellation, account binding, cumulative caps and ambiguous su
   writeFileSync(journal, JSON.stringify([...entries, ...entries]));
   await assert.rejects(executeOrder(input, live), /daily/);
 });
+
+test("an edited journal cannot redirect an owned cancellation", async (t) => {
+  const journal = setup(t, "binance");
+  nock(host).post("/api/v3/order").query(true).reply(200, { orderId: 123, status: "NEW" });
+  const result = await executeOrder(input, live);
+  const entries = JSON.parse(readFileSync(journal, "utf8"));
+  entries[0].orderId = "999";
+  writeFileSync(journal, JSON.stringify(entries));
+  await assert.rejects(cancelOwnedOrder(result.id, live), /ownership/);
+});
+test("overlapping live calls fail closed while capacity is reserved", async (t) => {
+  setup(t, "binance");
+  nock(host).post("/api/v3/order").query(true).reply(200, { orderId: 123, status: "NEW" });
+  const pending = executeOrder(input, live);
+  await assert.rejects(executeOrder(input, live), { code: "EEXIST" });
+  assert.equal((await pending).state, "open");
+});

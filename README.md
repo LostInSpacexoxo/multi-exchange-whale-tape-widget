@@ -105,7 +105,7 @@ Configure credentials only in the local process environment for the venue being 
 
 The hard limits are $100 per limit order, $250 per rolling one-hour session, $500 per rolling 24 hours and three open or reserved orders across this local journal. Limits use price × size rounded up to cents, excluding fees. Cancellations do not refund the notional budget. The journal tracks only orders submitted by this installation under the same home directory. It cannot count trades made elsewhere.
 
-The executor locks `~/.whale-tape/orders.json` using an adjacent lock file, reserves capacity before submission and returns a local journal ID. Cancellation accepts only this local ID for a matching open order and the same credential identity. A venue acknowledgement can precede final settlement. Confirm status with the venue. Unknown outcomes and later fills can keep slots reserved. After a crash or ambiguous response, reconcile against the venue before retrying or repairing the journal. Keep the directory private and preserve its history.
+The executor locks `~/.whale-tape/orders.json` using an adjacent lock file, reserves capacity before submission and returns a local journal ID. Cancellation accepts only this local ID for a matching open order and the same credential identity. It checks an authenticated receipt binding the exchange order ID to the original plan before sending the cancellation. A venue acknowledgement can precede final settlement. Confirm status with the venue. Unknown outcomes and later fills can keep slots reserved. After a crash or ambiguous response, reconcile against the venue before retrying or repairing the journal. Keep the directory private and preserve its history.
 
 ## Siebly SDKs
 

@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import {
   closeSync,
   mkdirSync,
@@ -66,6 +66,7 @@ type Entry = {
   at: number;
   state: "reserved" | "open" | "closed";
   orderId?: string;
+  ownership?: string;
 };
 
 function validId(id: unknown): id is string {
@@ -127,7 +128,18 @@ function client(venue: Venue) {
   const account = createHash("sha256")
     .update(JSON.stringify([venue, apiKey || apiSecret, accountId]))
     .digest("hex");
-  return { account, route: connectOrderClient(venue, { apiKey, apiSecret, apiPass, accountId }) };
+  // Authenticate the receipt independently of the mutable journal state.
+  const ownership = (entry: Entry) =>
+    createHmac("sha256", apiSecret)
+      .update(
+        JSON.stringify(["whale-tape/receipt/v1", account, entry.id, entry.plan, entry.orderId]),
+      )
+      .digest();
+  return {
+    account,
+    ownership,
+    route: connectOrderClient(venue, { apiKey, apiSecret, apiPass, accountId }),
+  };
 }
 export async function executeOrder(input: OrderInput, options: { live?: boolean } = {}) {
   const plan = planOrder(input);
@@ -143,7 +155,7 @@ export async function executeOrder(input: OrderInput, options: { live?: boolean 
     if (spent(now - 86400000) > caps.dayUsd * 100) throw Error("Rolling daily cap");
     if (entries.filter((e) => e.state !== "closed").length >= caps.openOrders)
       throw Error("Open order cap");
-    const { account, route } = client(plan.venue);
+    const { account, ownership, route } = client(plan.venue);
     const entry: Entry = { id: randomUUID(), account, at: now, plan, state: "reserved" };
     entries.push(entry);
     save();
@@ -151,6 +163,7 @@ export async function executeOrder(input: OrderInput, options: { live?: boolean 
       const result = await route(plan);
       if (!validId(result.id)) throw Error();
       entry.orderId = result.id;
+      entry.ownership = ownership(entry).toString("hex");
       entry.state = result.closed ? "closed" : "open";
       save();
       return { dryRun: false, plan, id: entry.id, state: entry.state };
@@ -164,8 +177,14 @@ export async function cancelOwnedOrder(id: string, options: { live?: boolean } =
     const entry = entries.find((e) => e.id === id && e.state === "open");
     if (!entry?.orderId) throw Error("No matching owned open order");
     if (options.live !== true) return { dryRun: true, id };
-    const { account, route } = client(entry.plan.venue);
+    const { account, ownership, route } = client(entry.plan.venue);
     if (account !== entry.account) throw Error("Account mismatch");
+    if (
+      !entry.ownership ||
+      !/^[a-f0-9]{64}$/.test(entry.ownership) ||
+      !timingSafeEqual(ownership(entry), Buffer.from(entry.ownership, "hex"))
+    )
+      throw Error("Invalid order ownership");
     try {
       const result = await route(entry.plan, entry.orderId);
       if (result.id !== entry.orderId || !result.closed) throw Error();
